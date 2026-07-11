@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Chameleon</title>
+<style>
+  :root{
+    --jungle-deep:#132018;
+    --jungle-mid:#1c3025;
+    --leaf:#7fb069;
+    --leaf-bright:#9fd685;
+    --amber:#e8b44a;
+    --amber-deep:#c98a2c;
+    --cream:#f0ead6;
+    --shadow:#0a120c;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{
+    height:100%; margin:0; padding:0;
+    background:var(--jungle-deep);
+    color:var(--cream);
+    font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    overflow:hidden;
+    -webkit-user-select:none; user-select:none;
+  }
+  #app{
+    height:100vh; height:100dvh;
+    display:flex; flex-direction:column;
+    padding: env(safe-area-inset-top,20px) 20px env(safe-area-inset-bottom,20px) 20px;
+    background:
+      radial-gradient(circle at 15% 8%, rgba(127,176,105,0.14), transparent 45%),
+      radial-gradient(circle at 85% 92%, rgba(232,180,74,0.10), transparent 40%),
+      var(--jungle-deep);
+  }
+  .screen{ flex:1; display:flex; flex-direction:column; min-height:0; animation:fade .35s ease; }
+  @keyframes fade{ from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;} }
+
+  h1.brand{
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight:700;
+    font-size:2.1rem;
+    letter-spacing:0.5px;
+    margin:6px 0 2px 0;
+    color:var(--leaf-bright);
+    text-shadow: 0 2px 14px rgba(127,176,105,0.25);
+  }
+  .eyebrow{
+    font-size:0.72rem; letter-spacing:2.5px; text-transform:uppercase;
+    color:var(--amber); opacity:0.85; margin-bottom:2px; font-weight:600;
+  }
+  .sub{ color:rgba(240,234,214,0.6); font-size:0.9rem; margin-bottom:18px; line-height:1.4;}
+
+  .card{
+    background:var(--jungle-mid);
+    border:1px solid rgba(127,176,105,0.18);
+    border-radius:20px;
+    padding:18px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+  }
+  .row{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px;}
+  .row:last-child{margin-bottom:0;}
+  label.field-label{ font-size:0.95rem; color:var(--cream); font-weight:600;}
+  .stepper{ display:flex; align-items:center; gap:14px; }
+  .stepper button{
+    width:40px; height:40px; border-radius:12px; border:none;
+    background:rgba(127,176,105,0.16); color:var(--leaf-bright);
+    font-size:1.3rem; font-weight:700; cursor:pointer;
+  }
+  .stepper button:active{ background:rgba(127,176,105,0.3);}
+  .stepper .val{ min-width:28px; text-align:center; font-size:1.15rem; font-weight:700;}
+
+  .chip-row{ display:flex; flex-wrap:wrap; gap:8px; }
+  .chip{
+    padding:9px 14px; border-radius:999px; font-size:0.85rem; font-weight:600;
+    background:rgba(240,234,214,0.06); color:rgba(240,234,214,0.75);
+    border:1px solid rgba(240,234,214,0.12); cursor:pointer;
+  }
+  .chip.active{
+    background:var(--leaf); color:#0e1a12; border-color:var(--leaf);
+  }
+
+  .names-list{ display:flex; flex-direction:column; gap:8px; max-height:100%; overflow-y:auto;}
+  .name-input{
+    background:rgba(240,234,214,0.06);
+    border:1px solid rgba(240,234,214,0.14);
+    border-radius:12px; padding:10px 12px; color:var(--cream); font-size:0.95rem;
+    width:100%;
+  }
+  .name-input:focus{ outline:none; border-color:var(--leaf); }
+
+  .spacer{flex:1; min-height:8px;}
+
+  .btn-primary{
+    background:linear-gradient(135deg, var(--leaf-bright), var(--leaf));
+    color:#0e1a12; border:none; border-radius:16px;
+    padding:16px; font-size:1.05rem; font-weight:800;
+    letter-spacing:0.3px; cursor:pointer;
+    box-shadow:0 8px 20px rgba(127,176,105,0.28);
+  }
+  .btn-primary:active{ transform:translateY(1px); }
+  .btn-ghost{
+    background:transparent; color:rgba(240,234,214,0.65);
+    border:1px solid rgba(240,234,214,0.18); border-radius:16px;
+    padding:14px; font-size:0.95rem; font-weight:700; cursor:pointer;
+  }
+  .btn-amber{
+    background:linear-gradient(135deg, var(--amber), var(--amber-deep));
+    color:#231602; border:none; border-radius:16px;
+    padding:16px; font-size:1.05rem; font-weight:800; cursor:pointer;
+    box-shadow:0 8px 20px rgba(232,180,74,0.28);
+  }
+
+  /* Pass screen */
+  .pass-center{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center;}
+  .pass-name{ font-family: Georgia, serif; font-size:1.8rem; font-weight:700; color:var(--cream); margin-bottom:6px;}
+  .pass-hint{ color:rgba(240,234,214,0.55); font-size:0.9rem; margin-bottom:34px;}
+
+  .reveal-card{
+    width:min(78vw, 300px); aspect-ratio: 3/4;
+    border-radius:26px;
+    display:flex; align-items:center; justify-content:center;
+    position:relative;
+    cursor:pointer;
+    background: linear-gradient(160deg, #24402f, #17281d 65%);
+    border:1px solid rgba(127,176,105,0.25);
+    box-shadow: 0 20px 45px rgba(0,0,0,0.45);
+    transition: transform .5s cubic-bezier(.2,.9,.3,1.3), background 1.1s ease;
+    overflow:hidden;
+  }
+  .reveal-card.flipped{ transform: scale(1.03); }
+  .reveal-card .face{
+    position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding:20px; text-align:center;
+    transition: opacity .5s ease;
+  }
+  .face-back{ opacity:1; }
+  .face-front{ opacity:0; }
+  .reveal-card.flipped .face-back{ opacity:0; }
+  .reveal-card.flipped .face-front{ opacity:1; }
+
+  .lizard{ font-size:3rem; margin-bottom:10px; filter: drop-shadow(0 6px 10px rgba(0,0,0,0.4)); }
+  .tap-txt{ color:rgba(240,234,214,0.5); font-size:0.85rem; letter-spacing:1px; text-transform:uppercase; font-weight:700;}
+
+  .cat-label{ font-size:0.75rem; letter-spacing:2px; text-transform:uppercase; color:var(--amber); font-weight:700; margin-bottom:10px;}
+  .secret-word{ font-family:Georgia, serif; font-size:2rem; font-weight:700; color:var(--cream); line-height:1.15; }
+  .chameleon-txt{ font-family:Georgia, serif; font-size:1.7rem; font-weight:700; color:var(--amber); }
+  .chameleon-sub{ margin-top:8px; font-size:0.85rem; color:rgba(240,234,214,0.55); max-width:200px;}
+
+  .progress-dots{ display:flex; gap:6px; margin-top:26px;}
+  .dot{ width:7px; height:7px; border-radius:50%; background:rgba(240,234,214,0.18);}
+  .dot.done{ background:var(--leaf); }
+  .dot.current{ background:var(--amber); }
+
+  /* Discussion / timer */
+  .timer-wrap{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center;}
+  .timer-big{ font-family:Georgia, serif; font-size:4.2rem; font-weight:700; color:var(--leaf-bright); letter-spacing:1px; margin-bottom:6px;}
+  .timer-label{ color:rgba(240,234,214,0.55); font-size:0.9rem; margin-bottom:34px; text-transform:uppercase; letter-spacing:2px;}
+  .timer-controls{ display:flex; gap:12px; width:100%; max-width:320px;}
+  .icon-btn{
+    flex:1; padding:14px; border-radius:14px; border:1px solid rgba(240,234,214,0.15);
+    background:rgba(240,234,214,0.05); color:var(--cream); font-weight:700; cursor:pointer;
+  }
+
+  /* Reveal answer screen */
+  .answer-word{ font-family:Georgia, serif; font-size:2.4rem; font-weight:700; color:var(--leaf-bright); text-align:center; margin:14px 0 4px 0;}
+  .answer-cat{ text-align:center; color:rgba(240,234,214,0.5); font-size:0.85rem; text-transform:uppercase; letter-spacing:2px; margin-bottom:22px;}
+  .chameleon-list{ text-align:center; margin-bottom:8px; }
+  .chameleon-list .name-pill{
+    display:inline-block; background:rgba(232,180,74,0.14); color:var(--amber);
+    border:1px solid rgba(232,180,74,0.35); padding:8px 16px; border-radius:999px;
+    font-weight:700; margin:4px; font-size:0.95rem;
+  }
+
+  footer.tiny{ text-align:center; color:rgba(240,234,214,0.3); font-size:0.72rem; margin-top:10px;}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+const CATEGORIES = {
+  "Animals": [
+    { main: "Elephant", similar: ["Rhino", "Hippo"] },
+    { main: "Penguin", similar: ["Puffin", "Seal"] },
+    { main: "Octopus", similar: ["Squid", "Cuttlefish"] },
+    { main: "Kangaroo", similar: ["Wallaby", "Gazelle"] },
+    { main: "Giraffe", similar: ["Camel", "Llama"] },
+    { main: "Chameleon", similar: ["Gecko", "Iguana"] },
+    { main: "Otter", similar: ["Beaver", "Seal"] },
+    { main: "Flamingo", similar: ["Crane", "Heron"] },
+    { main: "Sloth", similar: ["Koala", "Lemur"] },
+    { main: "Toucan", similar: ["Parrot", "Hornbill"] }
+  ],
+
+  "Food": [
+    { main: "Pizza", similar: ["Calzone", "Flatbread"] },
+    { main: "Sushi", similar: ["Sashimi", "Poke"] },
+    { main: "Tacos", similar: ["Burritos", "Quesadillas"] },
+    { main: "Pancakes", similar: ["Waffles", "Crepes"] },
+    { main: "Ramen", similar: ["Pho", "Udon"] },
+    { main: "Guacamole", similar: ["Salsa", "Hummus"] },
+    { main: "Croissant", similar: ["Danish", "Brioche"] },
+    { main: "Dumplings", similar: ["Potstickers", "Gyoza"] },
+    { main: "Curry", similar: ["Stew", "Chili"] },
+    { main: "Nachos", similar: ["Loaded Fries", "Quesadillas"] }
+  ],
+
+  "Movies": [
+    { main: "Titanic", similar: ["The Poseidon Adventure", "Pearl Harbor"] },
+    { main: "Inception", similar: ["The Matrix", "Tenet"] },
+    { main: "Frozen", similar: ["Moana", "Tangled"] },
+    { main: "Jaws", similar: ["The Meg", "Deep Blue Sea"] },
+    { main: "Gladiator", similar: ["Troy", "Braveheart"] },
+    { main: "Shrek", similar: ["Monsters Inc.", "Madagascar"] },
+    { main: "Jurassic Park", similar: ["King Kong", "Godzilla"] },
+    { main: "Coco", similar: ["Encanto", "Soul"] },
+    { main: "Rocky", similar: ["Creed", "Raging Bull"] },
+    { main: "Alien", similar: ["Predator", "The Thing"] }
+  ],
+
+  "Sports": [
+    { main: "Basketball", similar: ["Netball", "Volleyball"] },
+    { main: "Golf", similar: ["Mini Golf", "Disc Golf"] },
+    { main: "Surfing", similar: ["Bodyboarding", "Wakeboarding"] },
+    { main: "Boxing", similar: ["MMA", "Kickboxing"] },
+    { main: "Bowling", similar: ["Curling", "Bocce"] },
+    { main: "Archery", similar: ["Darts", "Skeet Shooting"] },
+    { main: "Gymnastics", similar: ["Cheerleading", "Parkour"] },
+    { main: "Rugby", similar: ["Football", "Australian Rules"] },
+    { main: "Rowing", similar: ["Kayaking", "Canoeing"] },
+    { main: "Table Tennis", similar: ["Tennis", "Badminton"] }
+  ],
+
+  "Fantasy": [
+    { main: "Dragon", similar: ["Wyvern", "Phoenix"] },
+    { main: "Wizard", similar: ["Sorcerer", "Mage"] },
+    { main: "Castle", similar: ["Fortress", "Palace"] },
+    { main: "Potion", similar: ["Elixir", "Spell"] },
+    { main: "Unicorn", similar: ["Pegasus", "Griffin"] },
+    { main: "Goblin", similar: ["Orc", "Troll"] },
+    { main: "Portal", similar: ["Gateway", "Wormhole"] },
+    { main: "Mermaid", similar: ["Siren", "Nymph"] },
+    { main: "Phoenix", similar: ["Dragon", "Griffin"] },
+    { main: "Amulet", similar: ["Talisman", "Relic"] }
+  ]
+};
+
+let state = {
+  screen: "setup",
+  playerCount: 5,
+  chameleonCount: 1,
+  salamanderCount: 1,
+  activeCategories: Object.keys(CATEGORIES),
+  names: [],
+  timerSeconds: 180,
+  timerRemaining: 180,
+  timerRunning: false,
+  reviewPlayer: null,
+  previousScreen: null,
+  timerInterval: null,
+  reviewRevealed: false,
+  round: null // {category, word, chameleonIdxs, currentPlayer, revealed}
+};
+
+function loadNames(n){
+  const stored = state.names;
+  const arr = [];
+  for(let i=0;i<n;i++){
+    arr.push(stored[i] || ("Player " + (i+1)));
+  }
+  state.names = arr;
+}
+loadNames(state.playerCount);
+
+function render(){
+  const app = document.getElementById("app");
+  app.innerHTML = "";
+  if(state.screen === "setup") app.appendChild(renderSetup());
+  else if(state.screen === "pass") app.appendChild(renderPass());
+  else if(state.screen === "review") app.appendChild(renderReview());
+  else if(state.screen === "discuss") app.appendChild(renderDiscuss());
+  else if(state.screen === "answer") app.appendChild(renderAnswer());
+}
+
+function el(tag, cls, html){
+  const e = document.createElement(tag);
+  if(cls) e.className = cls;
+  if(html !== undefined) e.innerHTML = html;
+  return e;
+}
+
+function renderSetup(){
+  const wrap = el("div","screen");
+  wrap.appendChild(el("div","eyebrow","Pass & Play · No Wifi Needed"));
+  wrap.appendChild(el("h1","brand","🦎 Chameleon"));
+  wrap.appendChild(el("div","sub","Everyone gets the secret word except the chameleon. They have to bluff their way through — can you spot who's faking it?"));
+
+  const card = el("div","card");
+
+  // player count
+  const r1 = el("div","row");
+  r1.appendChild(el("label","field-label","Players"));
+  const stepper1 = el("div","stepper");
+  const minus1 = el("button","","−");
+  const val1 = el("div","val", state.playerCount);
+  const plus1 = el("button","","+");
+  minus1.onclick = ()=>{ if(state.playerCount>3){ state.playerCount--; loadNames(state.playerCount); clampChameleons(); render(); } };
+  plus1.onclick = ()=>{ if(state.playerCount<12){ state.playerCount++; loadNames(state.playerCount); render(); } };
+  stepper1.append(minus1,val1,plus1);
+  r1.appendChild(stepper1);
+  card.appendChild(r1);
+
+  // chameleon count
+  const r2 = el("div","row");
+  r2.appendChild(el("label","field-label","Chameleons"));
+  const stepper2 = el("div","stepper");
+  const minus2 = el("button","","−");
+  const val2 = el("div","val", state.chameleonCount);
+  const plus2 = el("button","","+");
+  const maxCham = Math.max(1, Math.floor(state.playerCount/3));
+
+  minus2.onclick = ()=>{ if(state.chameleonCount>1){ state.chameleonCount--; render(); } };
+  plus2.onclick = ()=>{ if(state.chameleonCount<maxCham){ state.chameleonCount++; render(); } };
+  stepper2.append(minus2,val2,plus2);
+  r2.appendChild(stepper2);
+  card.appendChild(r2);
+
+  const r3 = el("div","row");
+  r3.appendChild(el("label","field-label","Salamanders"));
+  const stepper3 = el("div","stepper");
+  const minus3 = el("button","","−");
+  const val3 = el("div","val", state.salamanderCount);
+  const plus3 = el("button","","+");
+  const maxSal = Math.max(1, Math.floor(state.playerCount/3));
+
+  minus3.onclick = ()=>{ if(state.salamanderCount>1){ state.salamanderCount--; render(); } };
+  plus3.onclick = ()=>{ if(state.salamanderCount<maxSal){ state.salamanderCount++; render(); } };
+  stepper3.append(minus3,val3,plus3);
+  r3.appendChild(stepper3);
+  card.appendChild(r3);
+
+  wrap.appendChild(card);
+
+  // categories
+  const catCard = el("div","card");
+  catCard.style.marginTop = "14px";
+  catCard.appendChild(el("label","field-label","Categories"));
+  const chipRow = el("div","chip-row");
+  chipRow.style.marginTop = "12px";
+  Object.keys(CATEGORIES).forEach(cat=>{
+    const chip = el("div","chip"+(state.activeCategories.includes(cat)?" active":""), cat);
+    chip.onclick = ()=>{
+      if(state.activeCategories.includes(cat)){
+        if(state.activeCategories.length>1){
+          state.activeCategories = state.activeCategories.filter(c=>c!==cat);
+        }
+      } else {
+        state.activeCategories.push(cat);
+      }
+      render();
+    };
+    chipRow.appendChild(chip);
+  });
+  catCard.appendChild(chipRow);
+  wrap.appendChild(catCard);
+
+  // names
+  const nameCard = el("div","card");
+  nameCard.style.marginTop = "14px";
+  nameCard.style.flex = "1";
+  nameCard.style.minHeight = "0";
+  nameCard.style.display = "flex";
+  nameCard.style.flexDirection = "column";
+  nameCard.appendChild(el("label","field-label","Names (optional)"));
+  const namesList = el("div","names-list");
+  namesList.style.marginTop = "12px";
+  state.names.forEach((name,i)=>{
+    const inp = el("input","name-input");
+    inp.value = name;
+    inp.placeholder = "Player " + (i+1);
+    inp.oninput = (e)=>{ state.names[i] = e.target.value; };
+    namesList.appendChild(inp);
+  });
+  nameCard.appendChild(namesList);
+  wrap.appendChild(nameCard);
+
+  wrap.appendChild(el("div","spacer"));
+
+  const startBtn = el("button","btn-primary","Start Round");
+  startBtn.onclick = startRound;
+  wrap.appendChild(startBtn);
+
+  return wrap;
+}
+
+function clampChameleons(){
+  const maxCham = Math.max(1, Math.floor(state.playerCount/3));
+  if(state.chameleonCount>maxCham) state.chameleonCount = maxCham;
+}
+
+function startRound(){
+  const cats = state.activeCategories;
+  const cat = cats[Math.floor(Math.random()*cats.length)];
+
+  const words = CATEGORIES[cat];
+  const pair = words[Math.floor(Math.random() * words.length)];
+
+  const word = pair.main;
+  const salamanderWord =
+      pair.similar[Math.floor(Math.random() * pair.similar.length)];
+
+  const idxs = [...Array(state.playerCount).keys()];
+  for(let i=idxs.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [idxs[i],idxs[j]] = [idxs[j],idxs[i]];
+  }
+const chameleonIdxs =
+    idxs.slice(0, state.chameleonCount);
+
+const salamanderIdxs =
+    idxs.slice(
+        state.chameleonCount,
+        state.chameleonCount + state.salamanderCount
+    );
+
+  state.round = {
+    category: cat,
+    word: word,
+    salamanderWord: salamanderWord,
+
+    chameleonIdxs: chameleonIdxs,
+    salamanderIdxs: salamanderIdxs,
+
+    currentPlayer: 0,
+    revealed: false
+  };
+  state.screen = "pass";
+  render();
+}
+
+function renderPass(){
+  const r = state.round;
+  const wrap = el("div","screen");
+  const center = el("div","pass-center");
+
+  const nameEl = el("div","pass-name", "Pass to " + escapeHtml(state.names[r.currentPlayer]));
+  center.appendChild(nameEl);
+  center.appendChild(el("div","pass-hint", r.revealed ? "Don't let anyone else see this!" : "Tap the card when you're ready"));
+
+  const isChameleon = r.chameleonIdxs.includes(r.currentPlayer);
+  const isSalamander = r.salamanderIdxs.includes(r.currentPlayer);
+
+  const cardEl = el("div","reveal-card"+(r.revealed?" flipped":""));
+
+  const back = el("div","face face-back");
+  back.appendChild(el("div","lizard","🦎"));
+  back.appendChild(el("div","tap-txt","Tap to reveal"));
+  cardEl.appendChild(back);
+
+  const front = el("div","face face-front");
+  if(isChameleon){
+    front.appendChild(el("div","cat-label", r.category));
+    front.appendChild(el("div","chameleon-txt","You're the Chameleon"));
+    front.appendChild(el("div","chameleon-sub","You don't know the word. Listen closely and bluff!"));
+  } else if (isSalamander) {
+    front.appendChild(el("div","cat-label",r.category));
+    front.appendChild(el("div","secret-word",r.salamanderWord));
+  } else {    
+    front.appendChild(el("div","cat-label", r.category));
+    front.appendChild(el("div","secret-word", r.word));
+  }
+  cardEl.appendChild(front);
+
+  cardEl.onclick = ()=>{
+    if(!r.revealed){
+      r.revealed = true;
+      render();
+    } else {
+      // move to next player
+      if(r.currentPlayer < state.playerCount-1){
+        r.currentPlayer++;
+        r.revealed = false;
+        render();
+      } else {
+        state.timerRemaining = state.timerSeconds;
+        state.screen = "discuss";
+        render();
+      }
+    }
+  }
+  center.appendChild(cardEl);
+
+const dots = el("div","progress-dots");
+for(let i=0;i<state.playerCount;i++){
+    let cls = "dot";
+    if(i < r.currentPlayer) cls += " done";
+    else if(i === r.currentPlayer) cls += " current";
+    dots.appendChild(el("div",cls));
+}
+
+center.appendChild(dots);
+
+wrap.appendChild(center);
+
+return wrap;
+}
+
+function renderReview(){
+  const player = state.reviewPlayer;
+
+  const r = state.round;
+  const wrap = el("div","screen");
+  const center = el("div","pass-center");
+
+  const nameEl = el("div","pass-name", "Pass to " + escapeHtml(state.names[player]));
+  center.appendChild(nameEl);
+  center.appendChild(el("div","pass-hint", state.reviewRevealed ? "Don't let anyone else see this!" : "Tap the card when you're ready"));
+
+ 
+
+  const isChameleon = r.chameleonIdxs.includes(player);
+  const isSalamander = r.salamanderIdxs.includes(player);
+
+  const cardEl = el("div","reveal-card"+(state.reviewRevealed ?" flipped":""));
+
+  const back = el("div","face face-back");
+  back.appendChild(el("div","lizard","🦎"));
+  back.appendChild(el("div","tap-txt","Tap to reveal"));
+  cardEl.appendChild(back);
+
+  const front = el("div","face face-front");
+  if(isChameleon){
+    front.appendChild(el("div","cat-label", r.category));
+    front.appendChild(el("div","chameleon-txt","You're the Chameleon"));
+    front.appendChild(el("div","chameleon-sub","You don't know the word. Listen closely and bluff!"));
+  } else if (isSalamander) {
+    front.appendChild(el("div","cat-label",r.category));
+    front.appendChild(el("div","secret-word",r.salamanderWord));
+  } else {    
+    front.appendChild(el("div","cat-label", r.category));
+    front.appendChild(el("div","secret-word", r.word));
+  }
+  cardEl.appendChild(front);
+
+  cardEl.onclick = () => {
+    cardEl.classList.add("flipped");
+    nameEl.textContent = "Don't let anyone else see this!";
+};
+  
+  const hideBtn = el(
+    "button",
+    "btn-primary",
+    "Hide Card"
+);
+
+hideBtn.onclick = ()=>{
+
+    state.reviewRevealed = false;
+
+    state.reviewPlayer = null;
+
+    state.screen = "discuss";
+
+    render();
+};
+
+center.appendChild(hideBtn);
+
+  center.appendChild(cardEl);
+
+  const dots = el("div","progress-dots");
+  for(let i=0;i<state.playerCount;i++){
+    let cls = "dot";
+    if(i < player) cls += " done";
+    else if(i === player) cls += " current";
+    dots.appendChild(el("div",cls));
+  }
+  center.appendChild(dots);
+
+  wrap.appendChild(center);
+  return wrap;
+}
+
+function renderDiscuss(){
+  const wrap = el("div","screen");
+  const center = el("div","timer-wrap");
+
+  const reviewCard = el("div","card");
+reviewCard.style.marginBottom = "18px";
+
+reviewCard.appendChild(el(
+    "label",
+    "field-label",
+    "Review your card"
+));
+
+const list = el("div","names-list");
+list.style.marginTop = "12px";
+
+state.names.forEach((name,i)=>{
+
+    const btn = el(
+        "button",
+        "icon-btn",
+        escapeHtml(name)
+    );
+
+    btn.onclick = ()=>{
+        state.reviewPlayer = i;
+        state.previousScreen = "discuss";
+        state.screen = "review";
+        state.reviewRevealed = false;
+        render();
+    };
+
+    list.appendChild(btn);
+
+});
+
+reviewCard.appendChild(list);
+
+wrap.appendChild(reviewCard);
+
+  center.appendChild(el("div","eyebrow","Discussion Time"));
+  const mins = Math.floor(state.timerRemaining/60);
+  const secs = state.timerRemaining%60;
+  const timeStr = mins + ":" + (secs<10?"0":"") + secs;
+  center.appendChild(el("div","timer-big", timeStr));
+  center.appendChild(el("div","timer-label","Describe the word without saying it"));
+
+  const controls = el("div","timer-controls");
+  const toggleBtn = el("button","icon-btn", state.timerRunning ? "Pause" : (state.timerRemaining===state.timerSeconds?"Start":"Resume"));
+  toggleBtn.onclick = ()=>{
+    if(state.timerRunning){
+      clearInterval(state.timerInterval);
+      state.timerRunning = false;
+    } else {
+      state.timerRunning = true;
+      state.timerInterval = setInterval(()=>{
+        state.timerRemaining--;
+        if(state.timerRemaining<=0){
+          clearInterval(state.timerInterval);
+          state.timerRunning = false;
+          state.timerRemaining = 0;
+        }
+        render();
+      },1000);
+    }
+    render();
+  };
+  const resetBtn = el("button","icon-btn","Reset");
+  resetBtn.onclick = ()=>{
+    clearInterval(state.timerInterval);
+    state.timerRunning = false;
+    state.timerRemaining = state.timerSeconds;
+    render();
+  };
+  controls.append(toggleBtn, resetBtn);
+  center.appendChild(controls);
+
+  wrap.appendChild(center);
+
+  const revealBtn = el("button","btn-amber","Reveal Chameleon");
+  revealBtn.style.marginTop = "18px";
+  revealBtn.onclick = ()=>{
+    clearInterval(state.timerInterval);
+    state.timerRunning = false;
+    state.screen = "answer";
+    render();
+  };
+  wrap.appendChild(revealBtn);
+
+  return wrap;
+}
+
+function renderAnswer(){
+  const r = state.round;
+  const wrap = el("div","screen");
+  wrap.appendChild(el("div","eyebrow","Vote first, then reveal to the group"));
+  wrap.appendChild(el("h1","brand", r.chameleonIdxs.length>1 ? "The Chameleons Were..." : "The Chameleon Was..."));
+
+  const list = el("div","chameleon-list");
+  list.style.marginTop = "16px";
+  r.chameleonIdxs.forEach(idx=>{
+    list.appendChild(el("div","name-pill", escapeHtml(state.names[idx])));
+  });
+  wrap.appendChild(list);
+
+  wrap.appendChild(el("div","answer-word", r.word));
+  wrap.appendChild(el("div","answer-cat", r.category));
+
+  wrap.appendChild(el("div","spacer"));
+
+  const again = el("button","btn-primary","Play Again (New Word)");
+  again.onclick = startRound;
+  const backBtn = el("button","btn-ghost","Back to Setup");
+  backBtn.style.marginTop = "10px";
+  backBtn.onclick = ()=>{ state.screen = "setup"; render(); };
+
+  wrap.appendChild(again);
+  wrap.appendChild(backBtn);
+
+  return wrap;
+}
+
+function escapeHtml(s){
+  const d = document.createElement("div");
+  d.innerText = s;
+  return d.innerHTML;
+}
+
+render();
+</script>
+</body>
+</html>
